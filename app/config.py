@@ -9,8 +9,8 @@ class Settings(BaseSettings):
 
     # LLM — OpenAI-compatible endpoint (used for relearn / candidate generation)
     llm_api_key: str = ""
-    llm_base_url: str = "https://cc.yiwen.lu/api/v1"
-    llm_model: str = "gpt-5.4"
+    llm_base_url: str = "https://api.openai.com/v1"
+    llm_model: str = "gpt-4o"
 
     database_url: str = "sqlite:///./data/review_intelligence.db"
     exports_dir: str = "./exports"
