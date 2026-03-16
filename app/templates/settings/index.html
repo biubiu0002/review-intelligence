@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Settings — Review Intelligence{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Settings</h1>
+</div>
+
+{% if error == 'no_token' %}
+<div style="background:#f8d7da; border:1px solid #f5c2c7; border-radius:6px; padding:.75rem 1rem; margin-bottom:1rem; color:#842029">
+  GitHub token is not configured. Please set GITHUB_TOKEN in your .env file and restart.
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-title">Configuration Status</div>
+  <table style="width:auto">
+    <tr>
+      <td style="padding:.4rem .75rem .4rem 0; font-weight:500">GitHub Token</td>
+      <td>
+        {% if has_token %}<span class="badge badge-green">Configured</span>
+        {% else %}<span class="badge badge-red">Not set</span>{% endif %}
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:.4rem .75rem .4rem 0; font-weight:500">Anthropic API Key</td>
+      <td>
+        {% if has_api_key %}<span class="badge badge-green">Configured</span>
+        {% else %}<span class="badge badge-red">Not set</span>{% endif %}
+      </td>
+    </tr>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-title">How to Configure</div>
+  <p class="text-small" style="margin-bottom:.75rem">
+    Create a <code>.env</code> file in the project root (copy from <code>.env.example</code>):
+  </p>
+  <pre style="background:#f6f8fa; padding:.75rem; border-radius:4px; font-size:.8rem; overflow-x:auto">GITHUB_TOKEN=ghp_your_token_here
+ANTHROPIC_API_KEY=sk-ant-your_key_here</pre>
+  <p class="text-small text-muted" style="margin-top:.5rem">
+    GitHub token needs <strong>repo</strong> scope (read access to PRs and reviews).<br>
+    Anthropic API key is used for the Relearn (candidate generation) step.
+  </p>
+</div>
+{% endblock %}

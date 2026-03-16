@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Candidates — Review Intelligence{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Norm Candidates</h1>
+    <p class="sub">Review and promote extracted norm candidates.</p>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" class="form-row">
+    <div class="form-group">
+      <label>Repo</label>
+      <select name="repo_id" style="width:200px">
+        <option value="0">All repos</option>
+        {% for r in repos %}
+        <option value="{{ r.id }}" {% if r.id == selected_repo_id %}selected{% endif %}>{{ r.full_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Status</label>
+      <select name="status" style="width:130px">
+        <option value="">All</option>
+        <option value="draft" {% if selected_status == 'draft' %}selected{% endif %}>Draft</option>
+        <option value="accepted" {% if selected_status == 'accepted' %}selected{% endif %}>Accepted</option>
+        <option value="rejected" {% if selected_status == 'rejected' %}selected{% endif %}>Rejected</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Scope</label>
+      <select name="scope_type" style="width:110px">
+        <option value="">All</option>
+        <option value="core" {% if selected_scope == 'core' %}selected{% endif %}>Core</option>
+        <option value="repo" {% if selected_scope == 'repo' %}selected{% endif %}>Repo</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-outline btn-sm" style="align-self:flex-end">Filter</button>
+    <a href="/candidates" class="btn btn-sm" style="align-self:flex-end; color:#6c757d">Clear</a>
+  </form>
+</div>
+
+{% if candidates %}
+<p class="text-muted" style="margin-bottom:.5rem">{{ total }} candidates</p>
+<table>
+  <thead>
+    <tr>
+      <th>Title</th>
+      <th>Scope</th>
+      <th>Applies to</th>
+      <th>Evidence</th>
+      <th>Reviewers</th>
+      <th>Status</th>
+      <th>Date</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for c in candidates %}
+  <tr>
+    <td><a href="/candidates/{{ c.id }}">{{ c.title }}</a></td>
+    <td><span class="badge {% if c.scope_type == 'core' %}badge-blue{% else %}badge-yellow{% endif %}">{{ c.scope_type }}</span></td>
+    <td class="text-small text-muted">{{ c.applies_to or '—' }}</td>
+    <td>{{ c.evidence_count }}</td>
+    <td class="text-small text-muted">{{ c.primary_reviewer_summary or '—' }}</td>
+    <td>
+      <span class="badge {% if c.status == 'accepted' %}badge-green{% elif c.status == 'rejected' %}badge-red{% else %}badge-gray{% endif %}">{{ c.status }}</span>
+    </td>
+    <td class="text-small text-muted">{{ c.created_at.strftime('%Y-%m-%d') }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if total_pages > 1 %}
+<div class="pagination">
+  {% if page > 1 %}<a href="?page={{ page-1 }}&repo_id={{ selected_repo_id }}&status={{ selected_status }}&scope_type={{ selected_scope }}">&laquo;</a>{% endif %}
+  {% for p in range(1, total_pages+1) %}
+    {% if p == page %}<span class="active">{{ p }}</span>
+    {% elif p <= 2 or p > total_pages-2 or (p >= page-2 and p <= page+2) %}<a href="?page={{ p }}&repo_id={{ selected_repo_id }}&status={{ selected_status }}&scope_type={{ selected_scope }}">{{ p }}</a>
+    {% elif p == 3 or p == total_pages-2 %}<span>…</span>{% endif %}
+  {% endfor %}
+  {% if page < total_pages %}<a href="?page={{ page+1 }}&repo_id={{ selected_repo_id }}&status={{ selected_status }}&scope_type={{ selected_scope }}">&raquo;</a>{% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="empty-state">
+  <h3>No candidates yet</h3>
+  <p>Sync review data and run a Relearn job to generate norm candidates.</p>
+</div>
+{% endif %}
+{% endblock %}

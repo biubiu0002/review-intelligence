@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ draft.name }} — Skill Drafts{% endblock %}
+
+{% block extra_head %}
+<style>
+  .back-link { font-size: .875rem; color: #6c757d; margin-bottom: 1rem; display: inline-block; }
+  .back-link:hover { color: #0d6efd; text-decoration: none; }
+
+  .draft-meta-bar {
+    display: flex; flex-wrap: wrap; gap: .5rem .75rem;
+    align-items: center; margin-bottom: 1.5rem;
+    font-size: .85rem; color: #6c757d;
+  }
+
+  .md-body {
+    background: #fff; border: 1px solid #dee2e6; border-radius: 8px;
+    padding: 1.75rem 2rem; line-height: 1.7;
+  }
+  .md-body h1, .md-body h2, .md-body h3, .md-body h4 {
+    font-weight: 700; margin: 1.4em 0 .5em; line-height: 1.25;
+  }
+  .md-body h1 { font-size: 1.5rem; border-bottom: 2px solid #e0e3e7; padding-bottom: .35em; }
+  .md-body h2 { font-size: 1.2rem; border-bottom: 1px solid #e0e3e7; padding-bottom: .25em; }
+  .md-body h3 { font-size: 1rem; }
+  .md-body p  { margin: .6em 0 .9em; }
+  .md-body ul, .md-body ol { padding-left: 1.6em; margin: .5em 0 .9em; }
+  .md-body li { margin-bottom: .3em; }
+  .md-body code {
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: .84em; background: #f0f3f6;
+    padding: .15em .4em; border-radius: 3px;
+  }
+  .md-body pre {
+    background: #f6f8fa; border: 1px solid #e0e3e7; border-radius: 5px;
+    padding: 1rem 1.1rem; overflow-x: auto; margin: .75em 0 1em;
+    font-size: .82rem; line-height: 1.55;
+  }
+  .md-body pre code { background: none; padding: 0; }
+  .md-body table {
+    width: 100%; border-collapse: collapse; margin: .75em 0 1em; font-size: .875rem;
+  }
+  .md-body th, .md-body td {
+    border: 1px solid #dee2e6; padding: .45rem .75rem; text-align: left;
+  }
+  .md-body th { background: #f8f9fa; font-weight: 600; }
+  .md-body blockquote {
+    border-left: 3px solid #0d6efd; margin: .5em 0 .9em;
+    padding: .4em .9em; color: #495057; background: #f0f6ff; border-radius: 0 4px 4px 0;
+  }
+  .md-body hr { border: none; border-top: 1px solid #dee2e6; margin: 1.5em 0; }
+  .md-body a { color: #0d6efd; }
+
+  .export-path {
+    background: #f6f8fa; border: 1px solid #dee2e6; border-radius: 4px;
+    padding: .5rem .85rem; font-family: monospace; font-size: .82rem;
+    color: #495057; margin-bottom: 1.5rem; word-break: break-all;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<a href="/skill-drafts" class="back-link">← Back to Skill Drafts</a>
+
+<div class="page-header">
+  <div>
+    <h1>{{ draft.name }}</h1>
+    <div class="draft-meta-bar">
+      <span class="badge {% if draft.scope_type == 'core' %}badge-blue{% else %}badge-yellow{% endif %}">
+        {{ draft.scope_type }}
+      </span>
+      {% if draft.scope_type == 'repo' %}<span>{{ draft.scope_key }}</span>{% endif %}
+      <span>{{ draft.source_candidate_count }} candidates</span>
+      <span>Generated {{ draft.generated_at.strftime('%Y-%m-%d %H:%M') }}</span>
+    </div>
+  </div>
+</div>
+
+{% if draft.export_path %}
+<div class="export-path">{{ draft.export_path }}</div>
+{% endif %}
+
+<div class="md-body">
+  {{ draft.content_markdown | render_md }}
+</div>
+{% endblock %}

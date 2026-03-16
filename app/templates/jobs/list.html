@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Jobs — Review Intelligence{% endblock %}
+
+{% block extra_head %}
+<style>
+  .job-card { background:#fff; border:1px solid #dee2e6; border-radius:8px;
+              padding:1rem 1.25rem; margin-bottom:.75rem; display:grid;
+              grid-template-columns:auto 1fr auto; gap:.75rem 1.25rem; align-items:start; }
+  .job-meta { display:flex; flex-wrap:wrap; gap:.35rem .75rem; align-items:center; }
+  .job-progress { font-size:.82rem; color:#495057; margin-top:.3rem; }
+  .job-error { font-size:.82rem; color:#dc3545; margin-top:.3rem;
+               background:#fff5f5; border-radius:4px; padding:.35rem .6rem; }
+  .spinner { display:inline-block; width:14px; height:14px; border:2px solid #ffc107;
+             border-top-color:transparent; border-radius:50%;
+             animation:spin .8s linear infinite; vertical-align:middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .auto-refresh { font-size:.8rem; color:#6c757d; }
+  .section-header { display:flex; justify-content:space-between; align-items:center;
+                    margin-bottom:.75rem; }
+  .divider { border:none; border-top:1px solid #dee2e6; margin:1.25rem 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Jobs</h1>
+    <p class="sub">Background task queue — sync, relearn, export.</p>
+  </div>
+  <span class="auto-refresh" id="refresh-counter"></span>
+</div>
+
+{% set running_jobs = active_jobs | selectattr("status", "equalto", "running") | list %}
+{% set pending_jobs = active_jobs | selectattr("status", "equalto", "pending") | list %}
+{% set done_jobs = history_jobs %}
+
+{% if running_jobs or pending_jobs %}
+<div class="section-header">
+  <span class="text-small" style="font-weight:600">Active ({{ (running_jobs + pending_jobs) | length }})</span>
+</div>
+{% for j in (running_jobs + pending_jobs) %}
+<div class="job-card">
+  <div style="padding-top:.15rem">
+    {% if j.status == 'running' %}
+      <span class="spinner"></span>
+    {% else %}
+      <span style="color:#aaa; font-size:1.1rem">⏳</span>
+    {% endif %}
+  </div>
+  <div>
+    <div class="job-meta">
+      <strong>#{{ j.id }}</strong>
+      <span class="badge badge-blue">{{ j.job_type }}</span>
+      {% if j.status == 'running' %}
+        <span class="badge badge-yellow">running</span>
+      {% else %}
+        <span class="badge badge-gray">pending</span>
+      {% endif %}
+      <span class="text-muted text-small">{{ j.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+      {% if j.scope_json and j.scope_json != '{}' %}
+        <span class="mono text-small text-muted">{{ j.scope_json }}</span>
+      {% endif %}
+    </div>
+    {% if j.started_at %}
+    <div class="job-progress">Started {{ j.started_at.strftime('%H:%M:%S') }} · running…</div>
+    {% endif %}
+  </div>
+  <div></div>
+</div>
+{% endfor %}
+<hr class="divider">
+{% endif %}
+
+{% if done_jobs %}
+<div class="section-header">
+  <span class="text-small" style="font-weight:600">History ({{ done_jobs | length }})</span>
+</div>
+{% for j in done_jobs %}
+<div class="job-card">
+  <div style="padding-top:.2rem">
+    {% if j.status == 'completed' %}
+      <span style="color:#198754; font-size:1.1rem">✓</span>
+    {% else %}
+      <span style="color:#dc3545; font-size:1.1rem">✗</span>
+    {% endif %}
+  </div>
+  <div>
+    <div class="job-meta">
+      <strong>#{{ j.id }}</strong>
+      <span class="badge badge-blue">{{ j.job_type }}</span>
+      {% if j.status == 'completed' %}
+        <span class="badge badge-green">completed</span>
+      {% else %}
+        <span class="badge badge-red">failed</span>
+      {% endif %}
+      <span class="text-muted text-small">{{ j.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+      {% if j.started_at and j.finished_at %}
+        <span class="text-muted text-small">{{ ((j.finished_at - j.started_at).total_seconds() | int) }}s</span>
+      {% endif %}
+      {% if j.scope_json and j.scope_json != '{}' %}
+        <span class="mono text-small text-muted">{{ j.scope_json }}</span>
+      {% endif %}
+    </div>
+    {% if j.summary %}
+      <div class="job-progress">{{ j.summary }}</div>
+    {% endif %}
+    {% if j.error_message %}
+      <div class="job-error">{{ j.error_message[:300] }}</div>
+    {% endif %}
+  </div>
+  <div>
+    {% if j.status == 'failed' %}
+    <form method="post" action="/jobs/{{ j.id }}/retry">
+      <button class="btn btn-outline btn-sm">Retry</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if not jobs %}
+<div class="empty-state">
+  <h3>No jobs yet</h3>
+  <p>Jobs appear here when you trigger sync, relearn, or export from a repo page.</p>
+</div>
+{% endif %}
+
+<script>
+// Auto-refresh when there are active jobs
+(function () {
+  const hasActive = {{ 'true' if (running_jobs or pending_jobs) else 'false' }};
+  if (!hasActive) return;
+
+  let remaining = 5;
+  const el = document.getElementById('refresh-counter');
+
+  function tick() {
+    el.textContent = 'Auto-refresh in ' + remaining + 's';
+    if (remaining <= 0) {
+      window.location.reload();
+    } else {
+      remaining--;
+      setTimeout(tick, 1000);
+    }
+  }
+  tick();
+})();
+</script>
+{% endblock %}

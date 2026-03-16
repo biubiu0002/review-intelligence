@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}{{ repo.full_name }} — Review Intelligence{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ repo.full_name }}</h1>
+    <p class="sub">
+      Last sync: {{ checkpoint.last_synced_at.strftime('%Y-%m-%d %H:%M') if checkpoint and checkpoint.last_synced_at else 'Never' }}
+      &nbsp;·&nbsp;
+      Last learn: {{ checkpoint.last_learn_at.strftime('%Y-%m-%d %H:%M') if checkpoint and checkpoint.last_learn_at else 'Never' }}
+    </p>
+  </div>
+  <div class="btn-group">
+    <form method="post" action="/repos/{{ repo.id }}/bootstrap">
+      <button class="btn btn-outline btn-sm">Bootstrap</button>
+    </form>
+    <form method="post" action="/repos/{{ repo.id }}/sync">
+      <button class="btn btn-outline btn-sm">Sync</button>
+    </form>
+    <form method="post" action="/repos/{{ repo.id }}/relearn">
+      <button class="btn btn-secondary btn-sm">Relearn</button>
+    </form>
+    <a href="/candidates?repo_id={{ repo.id }}" class="btn btn-primary btn-sm">View Candidates</a>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card">
+  <form method="get" class="form-row">
+    <div class="form-group">
+      <label>Reviewer</label>
+      <select name="reviewer" style="width:180px">
+        <option value="">All</option>
+        {% for r in reviewers %}
+        <option value="{{ r }}" {% if r == selected_reviewer %}selected{% endif %}>{{ r }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>File path contains</label>
+      <input type="text" name="file_path" value="{{ selected_file }}" placeholder="e.g. services/" style="width:220px">
+    </div>
+    <button type="submit" class="btn btn-outline btn-sm" style="align-self:flex-end">Filter</button>
+    <a href="/repos/{{ repo.id }}" class="btn btn-sm" style="align-self:flex-end; color:#6c757d">Clear</a>
+  </form>
+</div>
+
+<!-- Record list -->
+{% if records %}
+<p class="text-muted" style="margin-bottom:.5rem">{{ total }} records{% if total_pages > 1 %}, page {{ page }}/{{ total_pages }}{% endif %}</p>
+<table>
+  <thead>
+    <tr>
+      <th>Reviewer</th>
+      <th>PR</th>
+      <th>Comment</th>
+      <th>File / Line</th>
+      <th>State</th>
+      <th>Date</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for r in records %}
+  <tr>
+    <td><span class="mono">{{ r.reviewer_login }}</span></td>
+    <td>
+      <a href="{{ r.pr_html_url }}" target="_blank">#{{ r.pr_number }}</a>
+      <br><span class="text-muted text-small">{{ r.pr_title[:50] }}{% if r.pr_title|length > 50 %}…{% endif %}</span>
+    </td>
+    <td>
+      <a href="/records/{{ r.id }}">{{ r.comment_body[:100] }}{% if r.comment_body|length > 100 %}…{% endif %}</a>
+    </td>
+    <td class="mono text-small">
+      {% if r.file_path %}{{ r.file_path.split('/')[-1] }}{% if r.line_start %}:{{ r.line_start }}{% endif %}{% else %}—{% endif %}
+    </td>
+    <td>
+      {% if r.review_state %}
+        {% if r.review_state == 'APPROVED' %}<span class="badge badge-green">APPROVED</span>
+        {% elif r.review_state == 'CHANGES_REQUESTED' %}<span class="badge badge-red">CHANGES</span>
+        {% else %}<span class="badge badge-gray">{{ r.review_state }}</span>{% endif %}
+      {% else %}—{% endif %}
+    </td>
+    <td class="text-small text-muted">{{ r.github_created_at.strftime('%Y-%m-%d') }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<!-- Pagination -->
+{% if total_pages > 1 %}
+<div class="pagination">
+  {% if page > 1 %}<a href="?page={{ page-1 }}&reviewer={{ selected_reviewer }}&file_path={{ selected_file }}">&laquo;</a>{% endif %}
+  {% for p in range(1, total_pages+1) %}
+    {% if p == page %}<span class="active">{{ p }}</span>
+    {% elif p <= 3 or p > total_pages-3 or (p >= page-2 and p <= page+2) %}
+      <a href="?page={{ p }}&reviewer={{ selected_reviewer }}&file_path={{ selected_file }}">{{ p }}</a>
+    {% elif p == 4 or p == total_pages-3 %}<span>…</span>{% endif %}
+  {% endfor %}
+  {% if page < total_pages %}<a href="?page={{ page+1 }}&reviewer={{ selected_reviewer }}&file_path={{ selected_file }}">&raquo;</a>{% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="empty-state">
+  <h3>No review records yet</h3>
+  <p>Run a Bootstrap job to import GitHub review data for this repo.</p>
+</div>
+{% endif %}
+{% endblock %}

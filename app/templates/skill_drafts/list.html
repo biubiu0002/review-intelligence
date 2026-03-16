@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Skill Drafts — Review Intelligence{% endblock %}
+
+{% block extra_head %}
+<style>
+  .stats-row { display:flex; gap:1rem; margin-bottom:1.5rem; flex-wrap:wrap; }
+  .stat-card  { background:#fff; border:1px solid #dee2e6; border-radius:8px;
+                padding:.85rem 1.25rem; flex:1; min-width:140px; }
+  .stat-card .num  { font-size:1.75rem; font-weight:700; line-height:1.1; }
+  .stat-card .lbl  { font-size:.8rem; color:#6c757d; margin-top:.2rem; }
+  .stat-card.accent-green  { border-color:#198754; }
+  .stat-card.accent-blue   { border-color:#0d6efd; }
+  .stat-card.accent-gray   { border-color:#adb5bd; }
+
+  .generate-card { background:#fff; border:1px solid #dee2e6; border-radius:8px;
+                   padding:1.25rem; margin-bottom:1.5rem; }
+  .generate-card h2 { font-size:1rem; font-weight:700; margin-bottom:1rem; }
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+  @media(max-width:700px){ .form-grid { grid-template-columns:1fr; } }
+  .full-col { grid-column: 1 / -1; }
+  textarea.instructions { width:100%; min-height:90px; font-size:.875rem;
+                          border:1px solid #ced4da; border-radius:4px; padding:.5rem .6rem;
+                          resize:vertical; }
+  .hint { font-size:.78rem; color:#6c757d; margin-top:.3rem; }
+  .checkbox-row { display:flex; align-items:center; gap:.5rem; }
+  .checkbox-row input[type=checkbox] { width:16px; height:16px; cursor:pointer; }
+  .checkbox-row label { cursor:pointer; font-size:.875rem; }
+  .warning-note { background:#fff3cd; border:1px solid #ffc107; border-radius:4px;
+                  padding:.5rem .75rem; font-size:.82rem; color:#664d03; }
+
+  .draft-card  { background:#fff; border:1px solid #dee2e6; border-radius:8px;
+                 padding:1.1rem 1.25rem; margin-bottom:.85rem; }
+  .draft-header { display:flex; justify-content:space-between; align-items:flex-start;
+                  margin-bottom:.6rem; }
+  .draft-title  { font-weight:600; font-size:1rem; }
+  .draft-meta   { display:flex; flex-wrap:wrap; gap:.4rem .75rem; font-size:.82rem;
+                  color:#6c757d; margin-bottom:.6rem; }
+  .draft-preview { background:#f6f8fa; border:1px solid #e0e3e7; border-radius:4px;
+                   padding:.6rem .8rem; font-size:.78rem; font-family:monospace;
+                   white-space:pre-wrap; max-height:180px; overflow-y:auto;
+                   line-height:1.55; }
+  .section-title { font-size:1rem; font-weight:700; margin:1.5rem 0 .75rem; }
+  .empty-generate { text-align:center; padding:2rem 1rem; color:#6c757d; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Skill Drafts</h1>
+    <p class="sub">Compose and export skill documents from norm candidates.</p>
+  </div>
+</div>
+
+<!-- Candidate stats -->
+<div class="stats-row">
+  <div class="stat-card accent-green">
+    <div class="num" style="color:#198754">{{ stats.accepted }}</div>
+    <div class="lbl">Accepted candidates</div>
+  </div>
+  <div class="stat-card accent-blue">
+    <div class="num" style="color:#0d6efd">{{ stats.draft }}</div>
+    <div class="lbl">Draft candidates</div>
+  </div>
+  <div class="stat-card accent-gray">
+    <div class="num">{{ stats.total }}</div>
+    <div class="lbl">Total candidates</div>
+  </div>
+  <div class="stat-card" style="display:flex; align-items:center;">
+    <div>
+      <div class="lbl" style="margin-bottom:.4rem">Review candidates first</div>
+      <a href="/candidates?status=draft" class="btn btn-outline btn-sm">View Drafts →</a>
+    </div>
+  </div>
+</div>
+
+<!-- Generate form -->
+<div class="generate-card">
+  <h2>Generate Skill Draft</h2>
+
+  {% if stats.accepted == 0 and stats.draft == 0 %}
+  <div class="empty-generate">
+    <p>No candidates yet. Run <strong>Relearn</strong> on a repo first to generate norm candidates.</p>
+  </div>
+  {% else %}
+
+  <form method="post" action="/skill-drafts/export">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Scope</label>
+        <select name="repo_id" style="width:100%">
+          <option value="0">All repos (core + repo-specific)</option>
+          {% for r in repos %}
+          <option value="{{ r.id }}">{{ r.full_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group" style="align-self:end">
+        <div class="checkbox-row" style="margin-bottom:.5rem">
+          <input type="checkbox" name="include_drafts" id="include_drafts" value="true"
+                 {% if stats.accepted == 0 %}checked{% endif %}>
+          <label for="include_drafts">Include draft candidates (not yet accepted)</label>
+        </div>
+        {% if stats.accepted == 0 %}
+        <div class="warning-note">No accepted candidates — drafts auto-included.</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group full-col">
+        <label>Focus / Custom Instructions <span style="color:#6c757d;font-weight:400">(optional)</span></label>
+        <textarea class="instructions" name="user_instructions"
+          placeholder="e.g. Focus on Go error handling and logging patterns. Exclude style-only suggestions. Emphasize security-related norms."></textarea>
+        <div class="hint">This text will appear as a "Focus" section in the exported SKILL.md and guide reviewers on intent.</div>
+      </div>
+    </div>
+
+    <div style="margin-top:1rem">
+      <button type="submit" class="btn btn-primary">Export Skill Draft</button>
+      <span class="text-muted text-small" style="margin-left:.75rem">
+        Will export to <code>exports/</code> and queue a background job.
+      </span>
+    </div>
+  </form>
+  {% endif %}
+</div>
+
+<!-- Past drafts -->
+{% if drafts %}
+<div class="section-title">Export History ({{ drafts|length }})</div>
+
+{% for d in drafts %}
+<div class="draft-card">
+  <div class="draft-header">
+    <div>
+      <div class="draft-title">{{ d.name }}</div>
+      <div class="draft-meta">
+        <span class="badge {% if d.scope_type == 'core' %}badge-blue{% else %}badge-yellow{% endif %}">
+          {{ d.scope_type }}
+        </span>
+        {% if d.scope_type == 'repo' %}<span>{{ d.scope_key }}</span>{% endif %}
+        <span>{{ d.source_candidate_count }} candidates</span>
+        <span>{{ d.generated_at.strftime('%Y-%m-%d %H:%M') }}</span>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:column; align-items:flex-end; gap:.4rem">
+      {% if d.export_path %}
+      <span class="mono text-small text-muted">{{ d.export_path.split('/')[-1] }}</span>
+      {% endif %}
+      <a href="/skill-drafts/{{ d.id }}" class="btn btn-outline btn-sm">View Full →</a>
+    </div>
+  </div>
+  <div class="draft-preview">{{ d.content_markdown[:800] }}{% if d.content_markdown|length > 800 %}
+...{% endif %}</div>
+</div>
+{% endfor %}
+
+{% else %}
+<div class="section-title">Export History</div>
+<div class="empty-state">
+  <h3>No exports yet</h3>
+  <p>Use the form above to generate your first skill draft.</p>
+</div>
+{% endif %}
+{% endblock %}

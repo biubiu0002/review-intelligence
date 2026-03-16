@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ candidate.title }} — Review Intelligence{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ candidate.title }}</h1>
+    <p class="sub">
+      <span class="badge {% if candidate.scope_type == 'core' %}badge-blue{% else %}badge-yellow{% endif %}">{{ candidate.scope_type }}</span>
+      &nbsp;
+      <span class="badge {% if candidate.status == 'accepted' %}badge-green{% elif candidate.status == 'rejected' %}badge-red{% else %}badge-gray{% endif %}">{{ candidate.status }}</span>
+      {% if repo %}&nbsp;· <a href="/repos/{{ repo.id }}">{{ repo.full_name }}</a>{% endif %}
+    </p>
+  </div>
+  <a href="/candidates" class="btn btn-outline btn-sm">Back to Candidates</a>
+</div>
+
+<div class="card">
+  <div class="section-title">Rule Statement</div>
+  <p style="margin-bottom:1rem">{{ candidate.statement }}</p>
+
+  {% if candidate.rationale %}
+  <div class="section-title">Rationale</div>
+  <p style="margin-bottom:1rem">{{ candidate.rationale }}</p>
+  {% endif %}
+
+  <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; margin-bottom:1rem">
+    <div>
+      <div class="text-muted text-small">Applies to</div>
+      <div>{{ candidate.applies_to or '—' }}</div>
+    </div>
+    <div>
+      <div class="text-muted text-small">Evidence records</div>
+      <div>{{ candidate.evidence_count }}</div>
+    </div>
+    <div>
+      <div class="text-muted text-small">Primary reviewers</div>
+      <div class="text-small">{{ candidate.primary_reviewer_summary or '—' }}</div>
+    </div>
+  </div>
+
+  {% if candidate.status == 'draft' %}
+  <div class="section-title">Human Review Actions</div>
+  <form method="post" action="/candidates/{{ candidate.id }}/action" class="btn-group">
+    <button type="submit" name="action" value="accept_core" class="btn btn-primary">Accept as Core</button>
+    <button type="submit" name="action" value="accept_repo" class="btn btn-success">Keep as Repo</button>
+    <button type="submit" name="action" value="reject" class="btn btn-danger">Reject</button>
+  </form>
+  {% elif candidate.status == 'accepted' %}
+  <div style="margin-top:.5rem">
+    <form method="post" action="/candidates/{{ candidate.id }}/action" style="display:inline">
+      <button type="submit" name="action" value="reject" class="btn btn-danger btn-sm">Reject</button>
+    </form>
+  </div>
+  {% elif candidate.status == 'rejected' %}
+  <div style="margin-top:.5rem">
+    <form method="post" action="/candidates/{{ candidate.id }}/action" style="display:inline">
+      <button type="submit" name="action" value="accept_core" class="btn btn-primary btn-sm">Restore as Core</button>
+    </form>
+    <form method="post" action="/candidates/{{ candidate.id }}/action" style="display:inline; margin-left:.5rem">
+      <button type="submit" name="action" value="accept_repo" class="btn btn-success btn-sm">Restore as Repo</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="section-title">Evidence Records ({{ evidence_records|length }})</div>
+{% if evidence_records %}
+{% for r in evidence_records %}
+<div class="card" style="margin-bottom:.75rem">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:.5rem">
+    <div>
+      <span class="mono text-small">{{ r.reviewer_login }}</span>
+      &nbsp;·&nbsp;
+      <a href="{{ r.pr_html_url }}" target="_blank" class="text-small">#{{ r.pr_number }} {{ r.pr_title[:60] }}{% if r.pr_title|length > 60 %}…{% endif %}</a>
+      {% if r.file_path %}
+      &nbsp;·&nbsp;<span class="mono text-small">{{ r.file_path.split('/')[-1] }}{% if r.line_start %}:{{ r.line_start }}{% endif %}</span>
+      {% endif %}
+    </div>
+    <div style="display:flex; gap:.5rem; align-items:center">
+      {% if r.review_state == 'APPROVED' %}<span class="badge badge-green">APPROVED</span>
+      {% elif r.review_state == 'CHANGES_REQUESTED' %}<span class="badge badge-red">CHANGES</span>
+      {% elif r.review_state %}<span class="badge badge-gray">{{ r.review_state }}</span>{% endif %}
+      <a href="/records/{{ r.id }}" class="btn btn-outline btn-sm">View</a>
+    </div>
+  </div>
+  <div class="comment-body text-small">{{ r.comment_body[:300] }}{% if r.comment_body|length > 300 %}…{% endif %}</div>
+</div>
+{% endfor %}
+{% else %}
+<div class="text-muted text-small">No evidence records linked.</div>
+{% endif %}
+{% endblock %}

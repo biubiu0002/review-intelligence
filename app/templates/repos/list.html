@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Repos — Review Intelligence{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Repositories</h1>
+    <p class="sub">Manage connected repos and trigger sync / learn jobs.</p>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:1.5rem">
+  <div class="card-title">Add Repository</div>
+  <form method="post" action="/repos/add" class="form-row">
+    <div class="form-group">
+      <label>owner/repo</label>
+      <input type="text" name="full_name" placeholder="e.g. my-org/my-repo" style="width:280px" required>
+    </div>
+    <button type="submit" class="btn btn-primary">Add</button>
+  </form>
+</div>
+
+{% if repo_data %}
+<table>
+  <thead>
+    <tr>
+      <th>Repository</th>
+      <th>Records</th>
+      <th>Candidates</th>
+      <th>Last Sync</th>
+      <th>Last Learn</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for item in repo_data %}
+  {% set r = item.repo %}
+  {% set cp = item.checkpoint %}
+  <tr>
+    <td>
+      <a href="/repos/{{ r.id }}"><strong>{{ r.full_name }}</strong></a>
+      {% if r.description %}<br><span class="text-muted">{{ r.description[:80] }}</span>{% endif %}
+    </td>
+    <td>{{ item.record_count }}</td>
+    <td>{{ item.candidate_count }}</td>
+    <td class="text-small text-muted">{{ cp.last_synced_at.strftime('%Y-%m-%d %H:%M') if cp and cp.last_synced_at else '—' }}</td>
+    <td class="text-small text-muted">{{ cp.last_learn_at.strftime('%Y-%m-%d %H:%M') if cp and cp.last_learn_at else '—' }}</td>
+    <td>
+      <div class="btn-group">
+        <form method="post" action="/repos/{{ r.id }}/bootstrap">
+          <button class="btn btn-outline btn-sm" title="Full historical sync">Bootstrap</button>
+        </form>
+        <form method="post" action="/repos/{{ r.id }}/sync">
+          <button class="btn btn-outline btn-sm">Sync</button>
+        </form>
+        <form method="post" action="/repos/{{ r.id }}/relearn">
+          <button class="btn btn-secondary btn-sm">Relearn</button>
+        </form>
+      </div>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+  <h3>No repositories yet</h3>
+  <p>Add your first repo using the form above.</p>
+</div>
+{% endif %}
+{% endblock %}

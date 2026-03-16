@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Record #{{ record.id }} — Review Intelligence{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Review Record #{{ record.id }}</h1>
+    <p class="sub"><a href="/repos/{{ record.repo_id }}">{{ repo.full_name if repo else 'unknown' }}</a></p>
+  </div>
+  <a href="/repos/{{ record.repo_id }}" class="btn btn-outline btn-sm">Back to Repo</a>
+</div>
+
+<div class="card">
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1rem">
+    <div>
+      <div class="text-muted text-small">Reviewer</div>
+      <div class="mono">{{ record.reviewer_login }}</div>
+    </div>
+    <div>
+      <div class="text-muted text-small">Review State</div>
+      <div>
+        {% if record.review_state %}
+          {% if record.review_state == 'APPROVED' %}<span class="badge badge-green">APPROVED</span>
+          {% elif record.review_state == 'CHANGES_REQUESTED' %}<span class="badge badge-red">CHANGES REQUESTED</span>
+          {% else %}<span class="badge badge-gray">{{ record.review_state }}</span>{% endif %}
+        {% else %}—{% endif %}
+      </div>
+    </div>
+    <div>
+      <div class="text-muted text-small">Pull Request</div>
+      <div><a href="{{ record.pr_html_url }}" target="_blank">#{{ record.pr_number }} {{ record.pr_title }}</a></div>
+      <div class="text-small text-muted">by {{ record.pr_author_login }}</div>
+    </div>
+    <div>
+      <div class="text-muted text-small">Date</div>
+      <div class="text-small">{{ record.github_created_at.strftime('%Y-%m-%d %H:%M UTC') }}</div>
+    </div>
+    {% if record.file_path %}
+    <div>
+      <div class="text-muted text-small">File</div>
+      <div class="mono text-small">{{ record.file_path }}{% if record.line_start %} : {{ record.line_start }}{% if record.line_end and record.line_end != record.line_start %}–{{ record.line_end }}{% endif %}{% endif %}</div>
+    </div>
+    {% endif %}
+    <div>
+      <div class="text-muted text-small">Source type</div>
+      <div><span class="badge badge-blue">{{ record.source_type }}</span></div>
+    </div>
+  </div>
+
+  <div class="section-title">Comment</div>
+  <div class="comment-body">{{ record.comment_body }}</div>
+
+  {% if record.diff_hunk %}
+  <div class="section-title">Diff Hunk</div>
+  <div class="diff-hunk">{{ record.diff_hunk }}</div>
+  {% endif %}
+</div>
+
+{% if candidates %}
+<div class="section-title">Associated Norm Candidates</div>
+{% for c in candidates %}
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start">
+    <div>
+      <div class="card-title"><a href="/candidates/{{ c.id }}">{{ c.title }}</a></div>
+      <div class="text-small text-muted">{{ c.statement[:150] }}{% if c.statement|length > 150 %}…{% endif %}</div>
+    </div>
+    <div style="display:flex; gap:.5rem">
+      <span class="badge {% if c.scope_type == 'core' %}badge-blue{% else %}badge-yellow{% endif %}">{{ c.scope_type }}</span>
+      <span class="badge {% if c.status == 'accepted' %}badge-green{% elif c.status == 'rejected' %}badge-red{% else %}badge-gray{% endif %}">{{ c.status }}</span>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="text-muted text-small" style="margin-top:1rem">No candidates linked yet. Run Relearn to generate candidates.</div>
+{% endif %}
+{% endblock %}
